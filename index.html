@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Cell Idea Pitch Judging Dashboard</title>
+<meta name="description" content="Live 100-point judging panel for E-Cell idea pitches. Score teams, rank them instantly, export CSV or PDF. Runs fully in your browser.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-size='28' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EEC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">EC</div>
+      <div>
+        <h1>E-Cell Idea Pitch <span>Judging Dashboard</span></h1>
+        <p>19th Dec — IIT Roorkee Selection <i class="dot"></i> Live 100-Point Rubric</p>
+      </div>
+    </div>
+
+    <div class="timer" id="timer" data-state="idle">
+      <svg class="timer-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="19"/><circle class="bar" id="timerBar" cx="22" cy="22" r="19"/></svg>
+      <div class="timer-body">
+        <div class="timer-read" id="timerRead" aria-live="off">08:00</div>
+        <div class="timer-presets" role="group" aria-label="Timer presets">
+          <button data-sec="480" class="on">8m Pitch</button>
+          <button data-sec="360">6m Pitch</button>
+          <button data-sec="240">4m Q&amp;A</button>
+          <button data-sec="180">3m Q&amp;A</button>
+        </div>
+      </div>
+      <div class="timer-ctrl">
+        <button id="timerGo" class="btn primary sm">Start</button>
+        <button id="timerReset" class="btn ghost sm">Reset</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnCsv" title="Export CSV"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg><span>CSV</span></button>
+      <button class="btn ghost" id="btnPrint" title="Print"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z"/></svg><span>Print</span></button>
+      <button class="btn light" id="btnPdf"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5"/></svg><span>Download PDF</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" aria-label="Summary">
+    <article class="stat"><div><span class="lbl">Total Teams Graded</span><b id="sTotal">0</b></div><i class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4.5"/></svg></i></article>
+    <article class="stat"><div><span class="lbl">Average Score</span><b><em id="sAvg">0.0</em><small>/100</small></b></div><i class="ico"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7"/></svg></i></article>
+    <article class="stat leader"><div><span class="lbl">Team Leaders (85+)</span><b id="sLead">0</b></div><i class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></i></article>
+    <article class="stat deleg"><div><span class="lbl">Delegation Ready (70–84)</span><b id="sDel">0</b></div><i class="ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i></article>
+  </section>
+
+  <section class="card form-card" id="scoring">
+    <div class="card-head dark">
+      <div><h2 id="formTitle">Live Team Scoring</h2><p id="formSub">Score on the spot using the 100-point rubric</p></div>
+      <div class="live-total">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="bar" id="ringBar" cx="60" cy="60" r="52"/></svg>
+        <div class="live-num"><b id="liveTotal">0</b><small>/100</small></div>
+      </div>
+    </div>
+
+    <form id="scoreForm" class="form" autocomplete="off" novalidate>
+      <div class="grid2">
+        <label class="field full"><span>Team / Presenter Name <b class="req">*</b></span>
+          <input id="fName" type="text" placeholder="e.g., Aarav Sharma & Team Alpha" maxlength="80" required>
+        </label>
+        <label class="field full">Startup / Idea Title
+          <input id="fIdea" type="text" placeholder="e.g., QuickMed — 15-min Campus Pharmacy" maxlength="100">
+        </label>
+        <label class="field">Team Size
+          <select id="fSize"><option value="1">Individual (1)</option><option value="2">2 Members</option><option value="3">3 Members</option></select>
+        </label>
+        <label class="field">Judge Name (Optional)
+          <input id="fJudge" type="text" placeholder="e.g., HR Lead / Panelist" maxlength="60">
+        </label>
+      </div>
+
+      <div id="criteria" class="criteria"></div>
+
+      <div class="total-bar" id="totalBar" data-tier="mentor">
+        <div><span class="lbl">Live Total Score</span><span class="pill" id="liveTier">Needs Mentoring</span></div>
+        <div class="big"><b id="liveTotal2">0</b><small>/ 100</small></div>
+        <div class="meter"><i id="meterFill"></i><u style="left:70%"></u><u style="left:85%"></u></div>
+      </div>
+
+      <label class="field full">Judge Remarks / Feedback
+        <textarea id="fRemarks" rows="3" placeholder="Strengths, Q&A performance, leadership potential, or areas to improve..."></textarea>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn primary lg" id="btnSave">Save Score to Leaderboard</button>
+        <button type="button" class="btn soft lg" id="btnFormReset">Reset</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card board" id="leaderboard">
+    <div class="board-head">
+      <div><h2>Live Ranked Leaderboard &amp; HR Selection Sheet</h2><p>Auto-sorted by Total Score (descending) <i class="dot"></i> Saved automatically in browser</p></div>
+      <button class="btn danger sm" id="btnClear"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Clear All</button>
+    </div>
+
+    <div class="podium" id="podium"></div>
+
+    <div class="toolbar">
+      <div class="chips" id="chips" role="tablist">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="leader">Team Leaders (85+)</button>
+        <button class="chip" data-f="deleg">Delegation (70–84)</button>
+        <button class="chip" data-f="mentor">Mentoring (&lt;70)</button>
+      </div>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search team or idea..."></label>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead><tr><th>Rank</th><th>Team &amp; Idea</th><th class="c">Breakdown<br><small>P / PT / BV / D / L</small></th><th class="c">Total</th><th>Selection Tier</th><th class="r no-print">Actions</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty">
+        <i><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg></i>
+        <b>No teams graded yet</b>
+        <span>Fill out the live scoring form above to add the first team to the leaderboard.</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">Scores are stored only in this browser (localStorage). Nothing is sent to any server. Export a CSV or PDF to keep a copy.</footer>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<dialog id="dlg"><div class="dlg-body"><h3 id="dlgTitle"></h3><div id="dlgText"></div><div class="dlg-actions" id="dlgActions"></div></div></dialog>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
