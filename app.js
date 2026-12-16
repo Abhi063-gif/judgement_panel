@@ -223,18 +223,21 @@ $('#btnCsv').onclick = () => {
   toast('CSV downloaded');
 };
 $('#btnPrint').onclick = () => window.print();
-$('#btnPdf').onclick = () => {
+const logoData = () => new Promise(res => { const i = new Image(); i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); res(c.toDataURL('image/png')); } catch { res(null); } }; i.onerror = () => res(null); i.src = 'assets/E-CELL_logo.png'; });
+$('#btnPdf').onclick = async () => {
   if (!teams.length) return toast('Score at least one team before exporting', { err: true });
   if (!window.jspdf) return toast('PDF library failed to load', { err: true });
   const { jsPDF } = window.jspdf;
+  const logo = await logoData();
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth(), all = ranked();
   doc.setFillColor(11, 16, 32); doc.rect(0, 0, W, 74, 'F');
-  doc.setFillColor(79, 70, 229); doc.roundedRect(36, 20, 36, 36, 9, 9, 'F');
-  doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('EC', 54, 43, { align: 'center' });
-  doc.setFontSize(17); doc.text('E-Cell Idea Pitch — HR Selection Sheet', 86, 38);
+  doc.setFillColor(255); doc.roundedRect(36, 17, 42, 42, 6, 6, 'F');
+  if (logo) doc.addImage(logo, 'PNG', 38, 19, 38, 38); else { doc.setTextColor(11, 16, 32); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('EC', 57, 43, { align: 'center' }); }
+  doc.setTextColor(255); doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17); doc.text('E-Cell Idea Pitch — HR Selection Sheet', 92, 38);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(165, 176, 214);
-  doc.text('19th Dec — IIT Roorkee Selection  |  100-Point Rubric  |  Generated ' + new Date().toLocaleString(), 86, 55);
+  doc.text('19th Dec — IIT Roorkee Selection  |  100-Point Rubric  |  Generated ' + new Date().toLocaleString(), 92, 55);
   const avg = (all.reduce((s, t) => s + t.total, 0) / all.length).toFixed(1);
   const stats = [['Teams graded', all.length], ['Average score', avg + '/100'], ['Team Leaders (85+)', all.filter(t => t.total >= 85).length], ['Delegation (70-84)', all.filter(t => t.total >= 70 && t.total < 85).length], ['Mentoring (<70)', all.filter(t => t.total < 70).length]];
   const bw = (W - 72 - 4 * 10) / 5;
